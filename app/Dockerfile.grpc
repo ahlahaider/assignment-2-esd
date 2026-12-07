@@ -1,0 +1,10 @@
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements-grpc.txt .
+RUN pip install --no-cache-dir -r requirements-grpc.txt
+COPY *.py ./
+COPY protos/ protos/
+# generation command: makes booking_pb2.py (messages) and booking_pb2_grpc.py (stub + servicer)
+RUN python -m grpc_tools.protoc -I protos --python_out=. --grpc_python_out=. protos/booking.proto
+EXPOSE 50051 9101
+CMD ["python", "-u", "grpc_server.py"]
