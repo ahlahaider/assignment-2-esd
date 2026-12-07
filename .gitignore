@@ -1,0 +1,22 @@
+# assignment 1 is kept locally for reference only, never pushed
+ESD-assignment-1/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# local sqlite files (the real database lives in a docker volume)
+*.db
+*.db-*
+
+# macos
+.DS_Store
+
+# assignment brief: kept locally for reference, not submitted
+assignment2-http-grpc-metrics-draft*.md
+
+# report build script and its node_modules (not part of the submission)
+report/_build/
