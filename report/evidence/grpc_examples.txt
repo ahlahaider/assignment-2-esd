@@ -1,0 +1,29 @@
+$ python grpc_client.py --event-id 1 --seats 2
+calling BookTicket(event_id=1, seats=2) deadline=2.0s request_id=report-grpc-ok
+idempotency_key=2affb1aa-2c98-4cc0-a634-905780038405
+grpc status: OK
+booking_id=85 event=Rock Night seats=2 replayed=False
+request_id echoed by server: report-grpc-ok
+
+$ python grpc_client.py --event-id 99 --seats 1
+calling BookTicket(event_id=99, seats=1) deadline=2.0s request_id=report-grpc-fail
+idempotency_key=51806145-2781-4441-807e-79d333a8816b
+grpc status: NOT_FOUND
+details: event not found   error-code: EVENT_NOT_FOUND
+request_id echoed by server: report-grpc-fail
+
+$ python grpc_client.py --event-id 1 --seats 1 --deadline 0.5 --simulate-delay-ms 1500
+calling BookTicket(event_id=1, seats=1) deadline=0.5s request_id=report-grpc-deadline
+idempotency_key=44b0458e-f8de-441a-986e-43a47e6d1ac0
+grpc status: DEADLINE_EXCEEDED
+details: Deadline Exceeded   error-code: -
+the server may still have booked the seats. to retry safely, run again with:
+  --idempotency-key 44b0458e-f8de-441a-986e-43a47e6d1ac0
+request_id echoed by server: report-grpc-deadline
+
+$ python grpc_client.py --event-id 1 --seats 1 --idempotency-key 44b0458e-f8de-441a-986e-43a47e6d1ac0
+calling BookTicket(event_id=1, seats=1) deadline=2.0s request_id=report-grpc-retry
+idempotency_key=44b0458e-f8de-441a-986e-43a47e6d1ac0
+grpc status: OK
+booking_id=86 event=Rock Night seats=1 replayed=True
+request_id echoed by server: report-grpc-retry

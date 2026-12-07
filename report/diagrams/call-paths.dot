@@ -1,0 +1,44 @@
+digraph G {
+  rankdir=TB;
+  graph [fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.32, pad=0.2, newrank=true];
+  node  [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", color="#5b6b7b", penwidth=1.1, margin="0.14,0.06"];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a5560", arrowsize=0.7];
+
+  subgraph cluster_host {
+    label="Client side  (Python scripts on the host machine)"; labeljust=l; fontsize=11; fontname="Helvetica-Bold";
+    style="rounded,dashed"; color="#888888";
+    h1 [label="caller.py  (acts as another service)\nrequests.post(timeout=2s)\nretry + backoff, circuit breaker", fillcolor="#e3eefa"];
+    g1 [label="grpc_client.py\nargs: event, seats, deadline", fillcolor="#e2f4ea"];
+    g2 [label="GENERATED STUB\nbooking_pb2_grpc.BookingServiceStub\n.BookTicket(request, timeout, metadata)\nserialises BookTicketRequest (protobuf)", fillcolor="#fff3cd", color="#b58a00"];
+    g1 -> g2;
+    {rank=same; h1; g2;}
+  }
+
+  subgraph cluster_http {
+    label=""; style="rounded,dashed"; color="#3d7bbf";
+    h2 [label=<<b><font color="#2c5f99">ticket-app container (HTTP, port 8000)</font></b><br/>track_requests middleware<br/>reads / creates X-Request-ID<br/>records http_requests_total + duration>, fillcolor="#e3eefa"];
+    h3 [label="check_booking_rate_limit\n20 req / 60 s per client IP  →  429", fillcolor="#e3eefa"];
+    h4 [label="Pydantic validation (BookingRequest)\ninvalid  →  422 VALIDATION_ERROR", fillcolor="#e3eefa"];
+    h5 [label="create_booking handler\nBookingError  →  HTTP status + error JSON", fillcolor="#e3eefa"];
+    h2 -> h3 -> h4 -> h5;
+  }
+
+  subgraph cluster_grpc {
+    label=""; style="rounded,dashed"; color="#2f9466";
+    g3 [label=<<b><font color="#22704c">booking-grpc container (gRPC, port 50051)</font></b><br/>MetricsInterceptor<br/>grpc_server_handled_total, handling_seconds, in_flight>, fillcolor="#e2f4ea"];
+    g4 [label="GENERATED SERVER CODE\nadd_BookingServiceServicer_to_server\ndeserialises request, routes to handler", fillcolor="#fff3cd", color="#b58a00"];
+    g5 [label="BookingService.BookTicket  (server handler)\nreads x-request-id metadata\nBookingError  →  context.abort(grpc status)", fillcolor="#e2f4ea"];
+    g3 -> g4 -> g5;
+  }
+
+  core [label="booking_logic.book_ticket()   — shared business rules\n1–10 seats · event exists · enough seats · idempotency key\nBEGIN IMMEDIATE transaction (no overbooking across both containers)", fillcolor="#f1e6fa", color="#7d4ca8", penwidth=1.4];
+  db   [label="SQLite  tickets.db\nshared Docker volume ticket-data\n(single source of truth)", shape=cylinder, fillcolor="#f4f4f4"];
+  obs  [label="Both services: JSON logs with request_id → stdout → Filebeat → Elasticsearch → Kibana\n/metrics (8000, 9101) → Prometheus → Grafana", shape=note, fillcolor="#fafafa", fontsize=9];
+
+  h1 -> h2 [label="  HTTP/1.1 + JSON\n  POST /events/{id}/bookings\n  X-Request-ID, Idempotency-Key"];
+  g2 -> g3 [label="  HTTP/2 + protobuf\n  metadata: x-request-id\n  deadline (timeout)"];
+  h5 -> core;
+  g5 -> core;
+  core -> db;
+  db -> obs [style=invis];
+}

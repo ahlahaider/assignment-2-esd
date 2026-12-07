@@ -1,0 +1,21 @@
+round 1/8 done
+round 2/8 done
+round 3/8 done
+round 4/8 done
+round 5/8 done
+round 6/8 done
+round 7/8 done
+round 8/8 done
+
+summary of what was sent:
+  HTTP 201: 8
+  HTTP 404: 4
+  HTTP 422: 4
+  gRPC DEADLINE_EXCEEDED (client side): 4
+  gRPC INVALID_ARGUMENT: 8
+  gRPC NOT_FOUND: 8
+  gRPC OK: 16
+  gRPC OK (slow): 12
+
+note: a call that hits its deadline is still finished (and booked) by the server,
+so event 3 keeps 1 extra booked seat every 2nd round.

@@ -1,0 +1,25 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.0, pytest-7.4.4, pluggy-1.3.0 -- /Library/Frameworks/Python.framework/Versions/3.12/bin/python3
+rootdir: /Users/ahlahaider/Documents/GitHub/assignment-2-esd
+plugins: anyio-4.12.1, mock-3.15.1
+collecting ... collected 17 items
+
+tests/test_api.py::test_list_events PASSED                               [  5%]
+tests/test_api.py::test_valid_booking_returns_201_and_location PASSED    [ 11%]
+tests/test_api.py::test_invalid_seats_returns_422 PASSED                 [ 17%]
+tests/test_api.py::test_missing_body_returns_422 PASSED                  [ 23%]
+tests/test_api.py::test_unknown_event_returns_404 PASSED                 [ 29%]
+tests/test_api.py::test_old_a1_url_is_gone PASSED                        [ 35%]
+tests/test_api.py::test_repeated_request_same_key_does_not_double_book PASSED [ 41%]
+tests/test_api.py::test_same_key_different_request_is_409 PASSED         [ 47%]
+tests/test_api.py::test_cancel_twice_returns_409 PASSED                  [ 52%]
+tests/test_api.py::test_request_id_is_echoed PASSED                      [ 58%]
+tests/test_api.py::test_rate_limit_returns_429_with_retry_after PASSED   [ 64%]
+tests/test_api.py::test_simulated_failure_returns_503 PASSED             [ 70%]
+tests/test_api.py::test_grpc_booking_ok_and_request_id_echoed PASSED     [ 76%]
+tests/test_api.py::test_grpc_unknown_event_is_not_found PASSED           [ 82%]
+tests/test_api.py::test_grpc_invalid_seats_is_invalid_argument PASSED    [ 88%]
+tests/test_api.py::test_grpc_and_http_share_the_same_database PASSED     [ 94%]
+tests/test_api.py::test_grpc_repeat_key_is_replayed PASSED               [100%]
+
+============================== 17 passed in 0.54s ==============================

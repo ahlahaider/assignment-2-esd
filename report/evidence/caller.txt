@@ -1,0 +1,46 @@
+settings: timeout=2.0s, max attempts=3, backoff=1.0s doubling + jitter, breaker opens after 3 failures in a row, recovery=5.0s
+
+=== 1. normal calls: everything works ===
+[t=  0.0s] book(event=1, seats=1)  request_id=bbd9384b  idempotency_key=c785e5c7
+[t=  0.0s]   attempt 1: 201 booking_id=58
+[t=  0.0s] book(event=1, seats=2)  request_id=cca5a74a  idempotency_key=38eff159
+[t=  0.0s]   attempt 1: 201 booking_id=59
+
+=== 2. short failure: server returns 503 twice, then recovers ===
+[t=  0.0s] book(event=1, seats=1)  request_id=3ac4e45b  idempotency_key=239651d5
+[t=  0.0s]   attempt 1: FAILED - 503 SERVICE_UNAVAILABLE
+[t=  0.0s]   waiting 1.2s before retry
+[t=  1.3s]   attempt 2: FAILED - 503 SERVICE_UNAVAILABLE
+[t=  1.3s]   waiting 2.2s before retry
+[t=  3.5s]   attempt 3: 201 booking_id=60
+
+=== 3. timeout: server is slow (2.5s) but still saves the booking ===
+[t=  3.5s] book(event=1, seats=1)  request_id=b7199228  idempotency_key=3b57b0e9
+[t=  5.5s]   attempt 1: FAILED - timeout after 2.0s
+[t=  5.5s]   waiting 1.0s before retry
+[t=  6.5s]   attempt 2: 200 booking_id=61  <- replayed: server already had this booking, nothing booked twice
+
+=== 4. server keeps failing: breaker opens and blocks calls ===
+[t=  6.6s] book(event=2, seats=1)  request_id=07a59f9d  idempotency_key=19a995ba
+[t=  6.6s]   attempt 1: FAILED - 503 SERVICE_UNAVAILABLE
+[t=  6.6s]   waiting 1.3s before retry
+[t=  7.9s]   attempt 2: FAILED - 503 SERVICE_UNAVAILABLE
+[t=  7.9s]   waiting 2.2s before retry
+[t= 10.1s]   attempt 3: FAILED - 503 SERVICE_UNAVAILABLE
+[t= 10.1s]   breaker: 3 failures in a row -> OPEN
+[t= 10.1s]   gave up on this booking
+[t= 10.1s] book(event=2, seats=1)  request_id=54646960  idempotency_key=20870b53
+[t= 10.1s]   BLOCKED: circuit is OPEN, blocked without calling the server (5.0s until a test call is allowed)
+[t= 10.1s] book(event=2, seats=1)  request_id=b4195fb4  idempotency_key=b4af86dc
+[t= 10.1s]   BLOCKED: circuit is OPEN, blocked without calling the server (5.0s until a test call is allowed)
+
+=== 5. server fixed: wait for recovery, test call, breaker closes ===
+[t= 10.1s] server is healthy again, waiting 5.0s for the breaker recovery period
+[t= 15.1s] book(event=2, seats=1)  request_id=9add9bd0  idempotency_key=a8e7fa25
+[t= 15.1s]   breaker: recovery time passed -> HALF_OPEN (sending one test call)
+[t= 15.1s]   breaker: test call worked -> CLOSED
+[t= 15.1s]   attempt 1: 201 booking_id=62
+[t= 15.1s] book(event=2, seats=1)  request_id=065a6230  idempotency_key=f5163348
+[t= 15.1s]   attempt 1: 201 booking_id=63
+
+final breaker state: CLOSED

@@ -1,0 +1,28 @@
+[t= 0.0s] request  1: 201  X-RateLimit-Remaining: 19
+[t= 0.0s] request  2: 201  X-RateLimit-Remaining: 18
+[t= 0.0s] request  3: 201  X-RateLimit-Remaining: 17
+[t= 0.0s] request  4: 201  X-RateLimit-Remaining: 16
+[t= 0.0s] request  5: 201  X-RateLimit-Remaining: 15
+[t= 0.0s] request  6: 201  X-RateLimit-Remaining: 14
+[t= 0.0s] request  7: 201  X-RateLimit-Remaining: 13
+[t= 0.0s] request  8: 201  X-RateLimit-Remaining: 12
+[t= 0.0s] request  9: 201  X-RateLimit-Remaining: 11
+[t= 0.1s] request 10: 201  X-RateLimit-Remaining: 10
+[t= 0.1s] request 11: 201  X-RateLimit-Remaining: 9
+[t= 0.1s] request 12: 201  X-RateLimit-Remaining: 8
+[t= 0.1s] request 13: 201  X-RateLimit-Remaining: 7
+[t= 0.1s] request 14: 201  X-RateLimit-Remaining: 6
+[t= 0.1s] request 15: 201  X-RateLimit-Remaining: 5
+[t= 0.1s] request 16: 201  X-RateLimit-Remaining: 4
+[t= 0.1s] request 17: 201  X-RateLimit-Remaining: 3
+[t= 0.1s] request 18: 201  X-RateLimit-Remaining: 2
+[t= 0.1s] request 19: 201  X-RateLimit-Remaining: 1
+[t= 0.1s] request 20: 201  X-RateLimit-Remaining: 0
+[t= 0.1s] request 21: 429 RATE_LIMITED  Retry-After: 60s
+[t= 0.1s] request 22: 429 RATE_LIMITED  Retry-After: 60s
+[t= 0.1s] request 23: 429 RATE_LIMITED  Retry-After: 60s
+
+waiting 60s as the server told us (Retry-After)...
+[t=60.2s] after waiting: 201  X-RateLimit-Remaining: 19
+
+(cancelled the 21 test bookings again)

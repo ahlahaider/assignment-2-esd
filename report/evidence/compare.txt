@@ -1,0 +1,16 @@
+=== success (event_id=1, seats=2) ===
+  HTTP : 201 booking_id=87   request_id=http-c7617040
+  gRPC : OK booking_id=88   request_id=grpc-c578f84e
+
+=== event does not exist (event_id=99, seats=1) ===
+  HTTP : 404 EVENT_NOT_FOUND   request_id=http-60820b8e
+  gRPC : NOT_FOUND (EVENT_NOT_FOUND)   request_id=grpc-7ce0eaab
+
+=== too many seats (50) (event_id=1, seats=50) ===
+  HTTP : 422 VALIDATION_ERROR   request_id=http-de74661b
+  gRPC : INVALID_ARGUMENT (INVALID_SEATS)   request_id=grpc-c781beeb
+
+seats left after both (one shared database):
+  Rock Night: 85
+  Comedy Show: 47
+  Tech Conference: 200

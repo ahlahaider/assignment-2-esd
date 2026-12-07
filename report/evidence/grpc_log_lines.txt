@@ -1,0 +1,2 @@
+{"time": "2026-12-07T16:06:38.817812+00:00", "service_name": "booking-grpc", "severity": "INFO", "message": "Ticket booking successful", "request_id": "report-grpc-ok", "event_id": 1, "seats": 2, "booking_id": 85, "api": "grpc", "grpc_method": "BookTicket", "grpc_code": "OK"}
+{"time": "2026-12-07T16:06:38.926092+00:00", "service_name": "booking-grpc", "severity": "WARNING", "message": "Booking failed: event not found", "request_id": "report-grpc-fail", "event_id": 99, "seats": 1, "api": "grpc", "grpc_method": "BookTicket", "grpc_code": "NOT_FOUND"}

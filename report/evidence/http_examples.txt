@@ -1,0 +1,22 @@
+$ curl -i -X POST localhost:8000/events/1/bookings -H "Content-Type: application/json" -H "Idempotency-Key: report-demo-1" -H "X-Request-ID: report-trace-1" -d '{"seats": 2}'
+HTTP/1.1 201 Created
+location: /bookings/57
+x-request-id: report-trace-1
+{"booking_id":57,"event_id":1,"event":"Rock Night","seats":2,"status":"confirmed","replayed":false}
+
+$ # repeated request, same Idempotency-Key
+HTTP/1.1 200 OK
+idempotent-replayed: true
+{"booking_id":57,"event_id":1,"event":"Rock Night","seats":2,"status":"confirmed","replayed":true}
+
+$ # invalid input: seats = 50
+HTTP/1.1 422 Unprocessable Entity
+{"error":{"code":"VALIDATION_ERROR","message":"request input is invalid","request_id":"684b8704-1561-4db4-9606-692c3e2ae750","details":[{"field":"body.seats","problem":"Input should be less than or equal to 10"}]}}
+
+$ # unknown event
+HTTP/1.1 404 Not Found
+{"error":{"code":"EVENT_NOT_FOUND","message":"event not found","request_id":"005442df-8934-41c4-b17c-30a6a97e71fd"}}
+
+$ # old A1 endpoint
+HTTP/1.1 404 Not Found
+{"error":{"code":"NOT_FOUND","message":"Not Found","request_id":"2542670b-1672-4472-90ea-abfd5e04eb7f"}}
