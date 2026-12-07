@@ -110,4 +110,3 @@ Every error uses the same shape: `{"error": {"code": "NOT_ENOUGH_SEATS", "messag
   - `HTTP_CHAOS=1` turns on the `/chaos/*` HTTP endpoints. Without it they answer 404.
   - `GRPC_CHAOS=1` lets a test client ask for a slow gRPC call through `x-simulate-delay-ms` metadata.
 - The gRPC client always sends an idempotency key and prints it. After `DEADLINE_EXCEEDED`, the server may still have finished the booking, so retry with the same key.
-- The gRPC part follows the course gRPC workshop (`labs/week1-midnight-launch/GRPC-WORKSHOP.md`). Code was written with AI assistance (Claude), as allowed for this assignment.
