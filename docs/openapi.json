@@ -1,0 +1,784 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "ticket booking app",
+        "description": "event ticket booking api (esd assignment 2). every error uses the same format: {\"error\": {\"code\", \"message\", \"request_id\"}}.",
+        "version": "2.0.0"
+    },
+    "paths": {
+        "/metrics": {
+            "get": {
+                "tags": [
+                    "monitoring"
+                ],
+                "summary": "Metrics",
+                "operationId": "metrics_metrics_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/health": {
+            "get": {
+                "tags": [
+                    "monitoring"
+                ],
+                "summary": "Health",
+                "operationId": "health_health_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/events": {
+            "get": {
+                "tags": [
+                    "events"
+                ],
+                "summary": "List Events",
+                "operationId": "list_events_events_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "items": {
+                                        "$ref": "#/components/schemas/EventSummary"
+                                    },
+                                    "type": "array",
+                                    "title": "Response List Events Events Get"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{event_id}": {
+            "get": {
+                "tags": [
+                    "events"
+                ],
+                "summary": "Get Event",
+                "operationId": "get_event_events__event_id__get",
+                "parameters": [
+                    {
+                        "name": "event_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "title": "Event Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EventDetail"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "event not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/events/{event_id}/bookings": {
+            "post": {
+                "tags": [
+                    "bookings"
+                ],
+                "summary": "Book seats for an event",
+                "description": "Send an Idempotency-Key header so retries are safe: the same key always returns the same booking and never books seats twice. Rate limit: 20 requests per 60 seconds per client ip.",
+                "operationId": "create_booking_events__event_id__bookings_post",
+                "parameters": [
+                    {
+                        "name": "event_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "title": "Event Id"
+                        }
+                    },
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "maxLength": 100
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "unique id for this booking attempt, reuse it on retries",
+                            "title": "Idempotency-Key"
+                        },
+                        "description": "unique id for this booking attempt, reuse it on retries"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BookingRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookingCreated"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "repeat of an earlier Idempotency-Key, nothing new booked",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookingCreated"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid seats or idempotency key",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "event not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "not enough seats left, or idempotency key reused for a different booking",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "request body is invalid (missing seats, wrong type, out of range)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate limited, see the Retry-After header",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "temporarily unavailable (simulated failure), safe to retry with the same key",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/bookings/{booking_id}": {
+            "get": {
+                "tags": [
+                    "bookings"
+                ],
+                "summary": "Get Booking",
+                "operationId": "get_booking_bookings__booking_id__get",
+                "parameters": [
+                    {
+                        "name": "booking_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "title": "Booking Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookingInfo"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "booking not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/bookings/{booking_id}/cancel": {
+            "post": {
+                "tags": [
+                    "bookings"
+                ],
+                "summary": "Cancel a booking (gives the seats back)",
+                "operationId": "cancel_booking_bookings__booking_id__cancel_post",
+                "parameters": [
+                    {
+                        "name": "booking_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "title": "Booking Id"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BookingInfo"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "booking not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "booking is already cancelled",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/chaos/delay": {
+            "post": {
+                "tags": [
+                    "chaos (testing only)"
+                ],
+                "summary": "Toggle Delay",
+                "operationId": "toggle_delay_chaos_delay_post",
+                "parameters": [
+                    {
+                        "name": "enabled",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean",
+                            "title": "Enabled"
+                        }
+                    },
+                    {
+                        "name": "delay",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "number",
+                            "default": 0.5,
+                            "title": "Delay"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/chaos/cardinality": {
+            "post": {
+                "tags": [
+                    "chaos (testing only)"
+                ],
+                "summary": "Toggle Cardinality",
+                "operationId": "toggle_cardinality_chaos_cardinality_post",
+                "parameters": [
+                    {
+                        "name": "enabled",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "boolean",
+                            "title": "Enabled"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/chaos/inject": {
+            "post": {
+                "tags": [
+                    "chaos (testing only)"
+                ],
+                "summary": "Make the next N booking requests fail (503) or be slow",
+                "operationId": "inject_chaos_inject_post",
+                "parameters": [
+                    {
+                        "name": "fail_next",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 0,
+                            "title": "Fail Next"
+                        }
+                    },
+                    {
+                        "name": "slow_next",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 0,
+                            "title": "Slow Next"
+                        }
+                    },
+                    {
+                        "name": "slow_seconds",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "number",
+                            "default": 3.0,
+                            "title": "Slow Seconds"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/chaos/reset-rate-limit": {
+            "post": {
+                "tags": [
+                    "chaos (testing only)"
+                ],
+                "summary": "Reset Rate Limit",
+                "operationId": "reset_rate_limit_chaos_reset_rate_limit_post",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "BookingCreated": {
+                "properties": {
+                    "booking_id": {
+                        "type": "integer",
+                        "title": "Booking Id"
+                    },
+                    "event_id": {
+                        "type": "integer",
+                        "title": "Event Id"
+                    },
+                    "event": {
+                        "type": "string",
+                        "title": "Event"
+                    },
+                    "seats": {
+                        "type": "integer",
+                        "title": "Seats"
+                    },
+                    "status": {
+                        "type": "string",
+                        "title": "Status"
+                    },
+                    "replayed": {
+                        "type": "boolean",
+                        "title": "Replayed",
+                        "description": "true if this was a repeat of an earlier idempotency key"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "booking_id",
+                    "event_id",
+                    "event",
+                    "seats",
+                    "status",
+                    "replayed"
+                ],
+                "title": "BookingCreated"
+            },
+            "BookingInfo": {
+                "properties": {
+                    "booking_id": {
+                        "type": "integer",
+                        "title": "Booking Id"
+                    },
+                    "event_id": {
+                        "type": "integer",
+                        "title": "Event Id"
+                    },
+                    "seats": {
+                        "type": "integer",
+                        "title": "Seats"
+                    },
+                    "status": {
+                        "type": "string",
+                        "title": "Status"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "booking_id",
+                    "event_id",
+                    "seats",
+                    "status"
+                ],
+                "title": "BookingInfo"
+            },
+            "BookingRequest": {
+                "properties": {
+                    "seats": {
+                        "type": "integer",
+                        "maximum": 10.0,
+                        "minimum": 1.0,
+                        "title": "Seats",
+                        "description": "number of seats to book (1-10)",
+                        "examples": [
+                            2
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "seats"
+                ],
+                "title": "BookingRequest"
+            },
+            "ErrorDetail": {
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "title": "Code",
+                        "examples": [
+                            "NOT_ENOUGH_SEATS"
+                        ]
+                    },
+                    "message": {
+                        "type": "string",
+                        "title": "Message",
+                        "examples": [
+                            "not enough seats left"
+                        ]
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "title": "Request Id"
+                    },
+                    "details": {
+                        "anyOf": [
+                            {
+                                "items": {
+                                    "additionalProperties": true,
+                                    "type": "object"
+                                },
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Details"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "code",
+                    "message",
+                    "request_id"
+                ],
+                "title": "ErrorDetail"
+            },
+            "ErrorResponse": {
+                "properties": {
+                    "error": {
+                        "$ref": "#/components/schemas/ErrorDetail"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "error"
+                ],
+                "title": "ErrorResponse"
+            },
+            "EventDetail": {
+                "properties": {
+                    "event_id": {
+                        "type": "integer",
+                        "title": "Event Id"
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "Name"
+                    },
+                    "total_seats": {
+                        "type": "integer",
+                        "title": "Total Seats"
+                    },
+                    "seats_left": {
+                        "type": "integer",
+                        "title": "Seats Left"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "event_id",
+                    "name",
+                    "total_seats",
+                    "seats_left"
+                ],
+                "title": "EventDetail"
+            },
+            "EventSummary": {
+                "properties": {
+                    "event_id": {
+                        "type": "integer",
+                        "title": "Event Id"
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "Name"
+                    },
+                    "seats_left": {
+                        "type": "integer",
+                        "title": "Seats Left"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "event_id",
+                    "name",
+                    "seats_left"
+                ],
+                "title": "EventSummary"
+            },
+            "HTTPValidationError": {
+                "properties": {
+                    "detail": {
+                        "items": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        },
+                        "type": "array",
+                        "title": "Detail"
+                    }
+                },
+                "type": "object",
+                "title": "HTTPValidationError"
+            },
+            "ValidationError": {
+                "properties": {
+                    "loc": {
+                        "items": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "type": "array",
+                        "title": "Location"
+                    },
+                    "msg": {
+                        "type": "string",
+                        "title": "Message"
+                    },
+                    "type": {
+                        "type": "string",
+                        "title": "Error Type"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "loc",
+                    "msg",
+                    "type"
+                ],
+                "title": "ValidationError"
+            }
+        }
+    }
+}
