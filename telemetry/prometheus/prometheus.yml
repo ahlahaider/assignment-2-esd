@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  # http app (fastapi) - /metrics on port 8000
+  - job_name: 'ticket-app'
+    static_configs:
+      - targets: ['ticket-app:8000']
+
+  # new in a2: grpc booking service - metrics on port 9101
+  # (grpc itself runs on 50051, but prometheus scrapes plain http, so the
+  # service also opens a small http server just for /metrics)
+  - job_name: 'booking-grpc'
+    static_configs:
+      - targets: ['booking-grpc:9101']
+
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
